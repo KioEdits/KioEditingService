@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kio Editing Service - Minecraft Ultimate HUD Edition</title>
+    
+    <!-- Minecraft Style Pixel Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        pixel: ['"Press Start 2P"', 'monospace'],
+                        vt: ['"VT323"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0f1016;
+            color: #ffffff;
+            font-family: 'VT323', monospace;
+            font-size: 24px;
+            image-rendering: pixelated;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(20, 30, 48, 0.4) 0%, rgba(5, 5, 8, 0.9) 100%),
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
+        }
+
+        /* Minecraft UI Panel */
+        .mc-panel {
+            background-color: #c6c6c6;
+            border: 4px solid;
+            border-color: #ffffff #555555 #555555 #ffffff;
+            box-shadow: inset 2px 2px 0px #ffffff, inset -2px -2px 0px #373737, 6px 6px 0px rgba(0,0,0,0.8);
+            color: #3f3f3f;
+            position: relative;
+        }
+
+        .dark .mc-panel {
+            background-color: #2b2b2b;
+            border-color: #555555 #111111 #111111 #555555;
+            box-shadow: inset 2px 2px 0px #555555, inset -2px -2px 0px #111111, 6px 6px 0px rgba(0,0,0,0.9);
+            color: #ffffff;
+        }
+
+        /* Minecraft Slot */
+        .mc-slot {
+            background-color: #8b8b8b;
+            border: 3px solid;
+            border-color: #373737 #ffffff #ffffff #373737;
+            box-shadow: inset 2px 2px 0px #373737;
+            color: #ffffff;
+        }
+        .dark .mc-slot {
+            background-color: #1a1a1a;
+            border-color: #111111 #555555 #555555 #111111;
+            box-shadow: inset 2px 2px 0px #111111;
+        }
+
+        /* Minecraft Button */
+        .mc-btn {
+            background-color: #727272;
+            border: 4px solid;
+            border-color: #ffffff #373737 #373737 #ffffff;
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            padding: 12px 20px;
+            text-shadow: 2px 2px #000000;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #111111;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .mc-btn:hover {
+            background-color: #8a8a8a;
+            color: #ffff55;
+        }
+        .mc-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #111111;
+        }
+
+        .mc-btn-green {
+            background-color: #3c8527;
+            border-color: #5ab33d #1e4213 #1e4213 #5ab33d;
+        }
+        .mc-btn-green:hover {
+            background-color: #4ca632;
+        }
+
+        .mc-btn-red {
+            background-color: #9c2b2b;
+            border-color: #d14949 #521313 #521313 #d14949;
+        }
+
+        .mc-title {
+            font-family: 'Press Start 2P', monospace;
+            text-shadow: 4px 4px #000000;
+            letter-spacing: 2px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111111;
+            border-left: 2px solid #000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #727272;
+            border: 3px solid #373737;
+        }
+
+        /* Floating Hotbar Styling */
+        .mc-hotbar {
+            background: rgba(30, 30, 30, 0.9);
+            border: 4px solid #111111;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+        .hotbar-slot {
+            width: 48px;
+            height: 48px;
+            background: #373737;
+            border: 3px solid;
+            border-color: #111111 #727272 #727272 #111111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .hotbar-slot:hover {
+            transform: scale(1.1);
+            border-color: #ffff55;
+        }
+
+        /* Achievements / Toast */
+        #achievement-popup {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 100;
+            transform: translateX(150%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #achievement-popup.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body class="antialiased relative">
+
+    <!-- Minecraft Achievement Notification Popup -->
+    <div id="achievement-popup" class="mc-panel !p-4 flex items-center gap-4 max-w-sm">
+        <div class="w-12 h-12 mc-slot flex items-center justify-center text-yellow-300 text-2xl font-pixel shrink-0">
+            🏆
+        </div>
+        <div>
+            <div class="font-pixel text-[10px] text-yellow-400">Advancement Made!</div>
+            <div class="font-vt text-xl text-white">Welcome to Kio's Server!</div>
+        </div>
+    </div>
+
+    <!-- Top World Status HUD -->
+    <header class="w-full bg-[#111111] border-b-4 border-black px-6 py-3 flex items-center justify-between sticky top-0 z-40 shadow-2xl">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 mc-slot flex items-center justify-center p-1">
+                <img src="Gemini_Generated_Image_61qlkm61qlkm61ql.jpg" alt="Logo" class="w-full h-full object-cover logo-img">
+            </div>
+            <div>
+                <span class="font-pixel text-xs text-yellow-300 block">SERVER: KIO.EDIT</span>
+                <span class="font-vt text-sm text-gray-400">PING: 12ms &bull; TPS: 20.0</span>
+            </div>
+        </div>
+        
+        <div class="hidden md:flex items-center space-x-6 font-pixel text-xs text-gray-300">
+            <a href="#stats" class="hover:text-yellow-400 transition">[STATS]</a>
+            <a href="#works" class="hover:text-yellow-400 transition">[CHESTS]</a>
+            <a href="#services" class="hover:text-yellow-400 transition">[CRAFTING]</a>
+            <a href="#contact" class="hover:text-yellow-400 transition">[CHAT]</a>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button id="theme-toggle" class="mc-btn !p-2 !text-xs font-pixel">
+                <i id="theme-icon" class="fa-solid fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container Layout (Rearranged & Feature Packed) -->
+    <main class="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- LEFT COLUMN: Player Stats & Quick Bio -->
+        <section id="stats" class="lg:col-span-4 flex flex-col gap-6">
+            
+            <!-- Character Head Banner Card -->
+            <div class="mc-panel p-6 text-center">
+                <div class="w-32 h-32 mx-auto mc-slot p-2 mb-4 relative group">
+                    <img src="Kio.jpg" alt="Kio" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-yellow-400/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center font-pixel text-[8px] text-yellow-300">
+                        PLAYER_1
+                    </div>
+                </div>
+                <h2 class="font-pixel text-sm text-yellow-300 mb-1">KIO [EDITOR]</h2>
+                <p class="font-vt text-xl text-gray-300 mb-4">Level 18 &bull; Philippines</p>
+                <div class="mc-slot p-3 text-left font-vt text-lg leading-snug">
+                    <span class="text-yellow-400 font-pixel text-[10px] block mb-1">&gt; BIO_LOG:</span>
+                    Freelance video editor with 4+ years of experience turning raw material into elite high-retention content.
+                </div>
+            </div>
+
+            <!-- Interactive Experience Bar / Inventory Stats -->
+            <div class="mc-panel p-6">
+                <h3 class="font-pixel text-xs text-yellow-400 mb-4">[XP &amp; SKILL STATS]</h3>
+                
+                <div class="space-y-4 font-vt text-xl">
+                    <div>
+                        <div class="flex justify-between text-sm font-pixel text-gray-300 mb-1">
+                            <span>CAPCUT PRO</span>
+                            <span class="text-green-400">LVL 99</span>
+                        </div>
+                        <div class="w-full h-4 mc-slot p-0.5">
+                            <div class="bg-green-500 h-full w-[95%]"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-sm font-pixel text-gray-300 mb-1">
+                            <span>AFTER EFFECTS</span>
+                            <span class="text-green-400">LVL 88</span>
+                        </div>
+                        <div class="w-full h-4 mc-slot p-0.5">
+                            <div class="bg-blue-500 h-full w-[85%]"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-sm font-pixel text-gray-300 mb-1">
+                            <span>SOUND DESIGN</span>
+                            <span class="text-green-400">LVL 90</span>
+                        </div>
+                        <div class="w-full h-4 mc-slot p-0.5">
+                            <div class="bg-purple-500 h-full w-[90%]"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Server Sound FX Trigger Board -->
+            <div class="mc-panel p-6 text-center">
+                <h3 class="font-pixel text-xs text-yellow-400 mb-4">[JUKEBOX SOUND BOARD]</h3>
+                <p class="font-vt text-lg text-gray-300 mb-4">Click to play sound effects in your speakers!</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="playSound('exp')" class="mc-btn !text-[9px]">🎵 XP Pickup</button>
+                    <button onclick="playSound('pop')" class="mc-btn !text-[9px]">🎵 Pop Sound</button>
+                    <button onclick="playSound('anvil')" class="mc-btn !text-[9px]">🎵 Anvil Drop</button>
+                    <button onclick="playSound('portal')" class="mc-btn !text-[9px]">🎵 Nether Portal</button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGHT COLUMN: Hero Showreel, Portfolio Chests, & Services -->
+        <section class="lg:col-span-8 flex flex-col gap-8">
+            
+            <!-- Hero Showreel Feature -->
+            <div class="mc-panel p-6">
+                <div class="flex justify-between items-center mb-4 font-pixel text-xs">
+                    <span class="text-yellow-300">[FEATURED SHOWREEL 2026]</span>
+                    <span class="text-green-400 animate-pulse">● LIVE STREAM</span>
+                </div>
+                <div class="w-full aspect-video mc-slot overflow-hidden relative">
+                    <iframe id="hero-video-iframe" class="w-full h-full border-0" src="" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+                <div class="mt-4 flex flex-wrap gap-4 items-center justify-between">
+                    <p class="font-vt text-2xl text-gray-300">High retention pacing built to dominate user attention spans.</p>
+                    <a href="#contact" class="mc-btn mc-btn-green">Hire Me Now!</a>
+                </div>
+            </div>
+
+            <!-- Portfolio Chest Inventory -->
+            <div id="works" class="mc-panel p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <span class="font-pixel text-xs text-yellow-400 block mb-1">[CHEST INVENTORY]</span>
+                        <h2 class="mc-title text-xl text-white">Selected Masterpieces</h2>
+                    </div>
+                    <span class="font-vt text-xl text-gray-400">Click item to play video</span>
+                </div>
+
+                <div id="works-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+
+            <!-- Crafting Capabilities / Services -->
+            <div id="services" class="mc-panel p-6">
+                <div class="mb-6">
+                    <span class="font-pixel text-xs text-yellow-400 block mb-1">[CRAFTING TABLE]</span>
+                    <h2 class="mc-title text-xl text-white">Core Capabilities</h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="mc-slot p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="text-2xl text-yellow-300 mb-2">✨</div>
+                            <h3 class="font-pixel text-xs text-yellow-400 mb-2">Motion Graphics</h3>
+                            <p class="font-vt text-lg text-gray-300 leading-snug">Dynamic titles and seamless lower thirds.</p>
+                        </div>
+                        <div class="mt-4 pt-2 border-t border-black/30 font-pixel text-[8px] text-green-400">RECIPE UNLOCKED</div>
+                    </div>
+
+                    <div class="mc-slot p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="text-2xl text-yellow-300 mb-2">🎬</div>
+                            <h3 class="font-pixel text-xs text-yellow-400 mb-2">Video Editing</h3>
+                            <p class="font-vt text-lg text-gray-300 leading-snug">Expert pacing, color grading, and razor cuts.</p>
+                        </div>
+                        <div class="mt-4 pt-2 border-t border-black/30 font-pixel text-[8px] text-green-400">RECIPE UNLOCKED</div>
+                    </div>
+
+                    <div class="mc-slot p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="text-2xl text-yellow-300 mb-2">🔊</div>
+                            <h3 class="font-pixel text-xs text-yellow-400 mb-2">Sound Design</h3>
+                            <p class="font-vt text-lg text-gray-300 leading-snug">Immersive mixing and crisp dialogue balancing.</p>
+                        </div>
+                        <div class="mt-4 pt-2 border-t border-black/30 font-pixel text-[8px] text-green-400">RECIPE UNLOCKED</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Multiplayer Chat / Contacts -->
+            <div id="contact" class="mc-panel p-6">
+                <div class="mb-6 text-center">
+                    <span class="font-pixel text-xs text-yellow-400 block mb-1">[MULTIPLAYER CHAT]</span>
+                    <h2 class="mc-title text-xl text-white">Send a Message</h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 font-pixel text-xs">
+                    <a href="https://forms.gle/gZ8XTc6ja2Q5Zjoi6" target="_blank" class="mc-slot p-4 flex items-center gap-4 hover:text-yellow-300 transition">
+                        <div class="w-10 h-10 bg-black/40 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-envelope"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[9px] text-gray-400">CLIENT FORM</span>
+                            <span class="text-xs">Work With Me</span>
+                        </div>
+                    </a>
+
+                    <a href="https://www.facebook.com/kiokot22" target="_blank" class="mc-slot p-4 flex items-center gap-4 hover:text-yellow-300 transition">
+                        <div class="w-10 h-10 bg-black/40 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-brands fa-facebook-f"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[9px] text-gray-400">FACEBOOK</span>
+                            <span class="text-xs">Kio Editing Service</span>
+                        </div>
+                    </a>
+
+                    <a href="https://discord.com/users/vbombies" target="_blank" class="mc-slot p-4 flex items-center gap-4 hover:text-yellow-300 transition">
+                        <div class="w-10 h-10 bg-black/40 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-brands fa-discord"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[9px] text-gray-400">DISCORD</span>
+                            <span class="text-xs">vbombies</span>
+                        </div>
+                    </a>
+
+                    <a href="https://instagram.com" target="_blank" class="mc-slot p-4 flex items-center gap-4 hover:text-yellow-300 transition">
+                        <div class="w-10 h-10 bg-black/40 flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-brands fa-instagram"></i>
+                        </div>
+                        <div>
+                            <span class="block text-[9px] text-gray-400">INSTAGRAM</span>
+                            <span class="text-xs">@kioeditingservice</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Floating Minecraft Hotbar Navigation Bar at Bottom -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40">
+        <div class="mc-hotbar p-2 rounded-lg flex items-center gap-2">
+            <a href="#stats" class="hotbar-slot" title="Stats">
+                <i class="fa-solid fa-user text-yellow-300 text-lg"></i>
+            </a>
+            <a href="#works" class="hotbar-slot" title="Portfolio">
+                <i class="fa-solid fa-box-archive text-yellow-300 text-lg"></i>
+            </a>
+            <a href="#services" class="hotbar-slot" title="Services">
+                <i class="fa-solid fa-hammer text-yellow-300 text-lg"></i>
+            </a>
+            <a href="#contact" class="hotbar-slot" title="Contact">
+                <i class="fa-solid fa-comments text-yellow-300 text-lg"></i>
+            </a>
+            <a href="#hero" class="hotbar-slot" title="Top">
+                <i class="fa-solid fa-arrow-up text-yellow-300 text-lg"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Video Modal -->
+    <div id="video-modal" class="fixed inset-0 z-50 bg-black/85 hidden flex items-center justify-center p-4">
+        <div class="relative w-full max-w-4xl mc-panel p-4">
+            <button onclick="closeModal()" class="absolute -top-4 -right-4 z-10 mc-btn mc-btn-red !p-2 !text-xs font-pixel">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="aspect-video w-full mc-slot">
+                <iframe id="modal-iframe" class="w-full h-full" src="" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t-4 border-black py-8 px-6 text-center font-pixel text-[10px] text-gray-400 bg-[#111111] mb-16">
+        <p>&copy; 2026 Kio Editing Service. All rights reserved. Server Online.</p>
+    </footer>
+
+    <!-- Scripts & Synthesized Sound Effects via Web Audio API -->
+    <script>
+        // Trigger Achievement Popup on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                document.getElementById('achievement-popup').classList.add('show');
+                setTimeout(() => {
+                    document.getElementById('achievement-popup').classList.remove('show');
+                }, 4000);
+            }, 1000);
+        });
+
+        // Web Audio API Synthesizer for Minecraft Sound FX
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            if (type === 'exp') {
+                // XP Pickup Chime
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(2400, audioCtx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } else if (type === 'pop') {
+                // Pop Sound
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.08);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.08);
+            } else if (type === 'anvil') {
+                // Heavy Anvil Thud
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(30, audioCtx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            } else if (type === 'portal') {
+                // Portal Whoosh
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.4);
+            }
+        }
+
+        // Theme Toggle
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const html = document.documentElement;
+
+        if (localStorage.getItem('theme') === 'light') {
+            html.classList.remove('dark');
+            themeIcon.classList.replace('fa-moon', 'fa-sun');
+        } else {
+            html.classList.add('dark');
+            themeIcon.classList.replace('fa-sun', 'fa-moon');
+        }
+
+        themeToggle.addEventListener('click', () => {
+            playSound('pop');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+                themeIcon.classList.replace('fa-sun', 'fa-moon');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+                themeIcon.classList.replace('fa-moon', 'fa-sun');
+            }
+        });
+
+        // Video Dataset
+        const demoReelUrl = "https://youtu.be/WHoiOAXqoWY?si=V29ix2A_vivlpcoW";
+        const videoData = [
+            { url: "https://youtu.be/WHoiOAXqoWY?si=I3B7erc-3oPUKA7o", title: "MLBB’s Dark System Is Not a Conspiracy. It’s Intentional.", tool: "CapCut", category: "GAMING" },
+            { url: "https://youtu.be/OyFe_zueWAc?si=SxSFUzXsCdaRMnCH", title: "Suyou Should Not Be This GOOD At 1v9’ing…", tool: "CapCut", category: "GAMING" },
+            { url: "https://youtu.be/d374b4NMtyQ?si=NQKmvw_Eh0Najlc-", title: "Perfect Mage Rotations Explained in 12 Minutes", tool: "CapCut", category: "GAMING" },
+            { url: "https://youtu.be/QQR8cBKW3qc?si=SXVemXeehCOv5tAs", title: "The One Mistake Every Jungler Is Making In MLBB", tool: "CapCut", category: "GAMING" },
+            { url: "https://youtu.be/0Qcwv8HNe4E?si=7LQGZg4VmTAKhZ5_", title: "This Is How To Always Carry Dark System Games", tool: "CapCut", category: "DOCUMENTARY" },
+            { url: "https://youtu.be/VAJyw1T2OOk?si=cO9j9OvEQ9LZ7YDc", title: "MLBB Just Changed Owners — Here’s What Players Should Expect", tool: "CapCut", category: "DOCUMENTARY" }
+        ];
+
+        function getYouTubeId(url) {
+            const match = url.match(/(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
+            return (match && match[1]) ? match[1] : url;
+        }
+
+        document.getElementById('hero-video-iframe').src = `https://www.youtube-nocookie.com/embed/${getYouTubeId(demoReelUrl)}?rel=0`;
+
+        const worksContainer = document.getElementById('works-grid');
+        worksContainer.innerHTML = videoData.map((item) => {
+            const videoId = getYouTubeId(item.url);
+            const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+
+            return `
+                <div class="mc-slot p-4 flex flex-col justify-between group cursor-pointer" onclick="playSound('exp'); openModal('${videoId}')">
+                    <div>
+                        <div class="w-full aspect-video mc-panel overflow-hidden relative mb-3">
+                            <img src="${thumbnailUrl}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='https://img.youtube.com/vi/${videoId}/hqdefault.jpg'">
+                            <div class="absolute inset-0 bg-black/30 group-hover:bg-transparent transition"></div>
+                        </div>
+                        <h3 class="font-pixel text-xs text-yellow-300 uppercase leading-snug group-hover:underline">${item.title}</h3>
+                    </div>
+                    <div class="mt-4 pt-3 border-t-2 border-black/30 flex items-center justify-between font-pixel text-[9px]">
+                        <span class="bg-black/40 px-2 py-1 text-green-300">${item.tool}</span>
+                        <span class="text-gray-300">${item.category}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        function openModal(videoId) {
+            document.getElementById('modal-iframe').src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
+            document.getElementById('video-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            playSound('pop');
+            document.getElementById('modal-iframe').src = '';
+            document.getElementById('video-modal').classList.add('hidden');
+        }
+
+        document.getElementById('video-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'video-modal') closeModal();
+        });
+    </script>
+</body>
+</html>
